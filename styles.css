@@ -32,8 +32,8 @@ body { margin: 0; min-width: 320px; }
 
 .intro { width: min(858px, 100%); margin-top: 84px; }
 .intro h1 { margin: 0 0 32px; font-size: 36px; line-height: 1.25; font-weight: 500; font-style: italic; letter-spacing: -.9px; }
-.lede { margin: 0 0 18px; color: #b9b9b9; font-size: 22px; line-height: 1.45; font-weight: 400; }
-.detail { margin: 0; color: #6d6b6b; font-size: 18px; line-height: 1.5; font-weight: 400; }
+.lede { margin: 0 0 18px; color: #050505; font-size: 22px; line-height: 1.45; font-weight: 400; }
+.detail { margin: 0; color: #050505; font-size: 18px; line-height: 1.5; font-weight: 400; }
 
 .contact {
   width: 100%; margin-top: 80px; display: flex; flex-direction: column; align-items: flex-end;

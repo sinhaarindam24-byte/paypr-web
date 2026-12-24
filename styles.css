@@ -9,14 +9,15 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 
-.page { width: min(100%, 560px); margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; }
+.page { width: min(100%, 560px); margin: 0 auto; padding: 32px 24px calc(112px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
 .wordmark { align-self: flex-start; color: inherit; font-size: 26px; line-height: 1; font-weight: 600; font-style: italic; letter-spacing: -1.4px; text-decoration: none; }
 h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2; font-weight: 500; font-style: italic; letter-spacing: -1px; }
 
-/* One reel at a time; the others wait out of sight. */
-.stage { position: relative; align-self: center; width: min(100%, 320px, max(250px, 34svh)); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 16px; background: #f4f4f4; touch-action: pan-y; }
-.reel { position: absolute; inset: 0; visibility: hidden; }
-.reel.is-current { visibility: visible; }
+/* One card per reel. The current one rests on the left and the next peeks in. */
+.stage { --card: min(64vw, 280px, max(200px, 34svh)); position: relative; height: calc(var(--card) * 16 / 9); margin: 0 -24px; overflow: hidden; touch-action: pan-y; }
+.reel { position: absolute; top: 0; left: 24px; width: var(--card); height: 100%; overflow: hidden; border-radius: 16px; background: #f4f4f4; transform: translateX(calc(var(--slot, 0) * (100% + 12px))); transition: transform 600ms cubic-bezier(0.65, 0, 0.35, 1); }
+.reel.no-slide { transition: none; }
+.reel:not(.is-current) :is(.sound-toggle, .reel-link) { visibility: hidden; }
 .reel video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
 .reel video:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
 
@@ -34,11 +35,14 @@ h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2;
   translate: -50% -50%; border-radius: 50%; color: #fff; background: rgb(0 0 0 / 55%); pointer-events: none;
 }
 .play-badge svg { width: 26px; height: 26px; fill: currentColor; }
-.reel.is-paused .play-badge { display: grid; }
+.reel.is-current.is-paused .play-badge { display: grid; }
 .reel-link { position: absolute; left: 12px; bottom: 12px; padding: 7px 10px; border-radius: 999px; color: #111; background: rgb(255 255 255 / 88%); font-size: 11px; line-height: 1; text-decoration: none; }
 
 .lede { margin: 24px 0 12px; font-size: 16px; line-height: 1.55; }
 .detail { margin: 0 0 20px; font-size: 13px; line-height: 1.6; }
 .button { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 26px; color: #fff; background: #050505; font-size: 16px; font-weight: 500; text-decoration: none; }
-.address { margin: 12px 0 0; text-align: center; font-size: 13px; }
+.cta { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(16px + env(safe-area-inset-bottom)); background: #fff; }
+.cta .button { max-width: 512px; margin: 0 auto; }
+.address { margin: 0; text-align: center; font-size: 13px; }
 .wordmark:focus-visible, .button:focus-visible, .sound-toggle:focus-visible, .reel-link:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .reel { transition: none; } }

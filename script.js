@@ -1,5 +1,5 @@
 const HOLD = 1000; // how long each reel rests before the next one slides in
-const SLIDE = 600;
+const SLIDE = 600; // matches the transition in styles.css
 
 const icon = (name, paths) => `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 const speaker = '<path d="M11 5 6.5 9H3v6h3.5L11 19z"/>';
@@ -39,10 +39,17 @@ function schedule() {
 }
 
 function activate() {
+  const count = reels.length;
   reels.forEach((reel, i) => {
     const active = i === current;
+    // 0 is the current card, -1 the one that just left, 1 and up are waiting on the right.
+    let slot = (i - current + count) % count;
+    if (slot === count - 1) slot = -1;
+    // A card moving from one end of the queue to the other jumps there unseen.
+    reel.element.classList.toggle("no-slide", Math.abs(slot - (reel.slot ?? slot)) > 2);
+    reel.slot = slot;
+    reel.element.style.setProperty("--slot", slot);
     reel.element.classList.toggle("is-current", active);
-    reel.element.inert = !active;
     reel.video.tabIndex = active ? 0 : -1;
     if (!active) {
       reel.video.pause();
@@ -50,30 +57,15 @@ function activate() {
     }
   });
   // Have the next reel ready before it slides in.
-  reels[(current + 1) % reels.length].video.preload = "auto";
+  reels[(current + 1) % count].video.preload = "auto";
   if (onScreen && !document.hidden) play(reels[current]);
 }
 
 function go(step) {
-  const from = reels[current];
   watching = false;
   current = (current + step + reels.length) % reels.length;
-  const to = reels[current];
-  from.video.pause();
-  to.video.currentTime = 0.1;
+  reels[current].video.currentTime = 0.1;
   activate();
-  from.element.classList.remove("is-paused");
-
-  if (!stillMotion) {
-    const options = { duration: SLIDE, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
-    const side = Math.sign(step) * 100;
-    // The outgoing reel stays visible only while it slides away.
-    from.element.animate(
-      [{ transform: "translateX(0)", visibility: "visible" }, { transform: `translateX(${-side}%)`, visibility: "visible" }],
-      options,
-    );
-    to.element.animate([{ transform: `translateX(${side}%)` }, { transform: "translateX(0)" }], options);
-  }
   schedule();
 }
 
@@ -118,7 +110,12 @@ reels.forEach((reel) => {
   // First tap: watch. Second tap: back to rotating.
   const tap = () => {
     if (swiped) return;
-    if (watching && !video.paused) resume();
+    const index = reels.indexOf(reel);
+    if (index !== current) {
+      // A tap on a peeking card brings it in and plays it.
+      go(index - current);
+      watch(reel);
+    } else if (watching && !video.paused) resume();
     else watch(reel);
   };
   video.addEventListener("click", tap);

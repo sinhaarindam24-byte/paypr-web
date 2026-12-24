@@ -14,7 +14,8 @@ body { margin: 0; min-width: 320px; }
 h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2; font-weight: 500; font-style: italic; letter-spacing: -1px; }
 
 /* One card per reel. The current one rests on the left and the next peeks in. */
-.stage { --card: min(64vw, 280px, max(200px, 34svh)); position: relative; height: calc(var(--card) * 16 / 9); margin: 0 -24px; overflow: hidden; touch-action: pan-y; }
+.page { --card: min(64vw, 280px, max(200px, 34svh)); }
+.stage { position: relative; height: calc(var(--card) * 16 / 9); margin: 0 -24px; overflow: hidden; touch-action: pan-y; }
 .reel { position: absolute; top: 0; left: 24px; width: var(--card); height: 100%; overflow: hidden; border-radius: 16px; background: #f4f4f4; transform: translateX(calc(var(--slot, 0) * (100% + 12px))); transition: transform 600ms cubic-bezier(0.65, 0, 0.35, 1); }
 .reel.no-slide { transition: none; }
 .reel:not(.is-current) :is(.sound-toggle, .reel-link) { visibility: hidden; }
@@ -47,9 +48,18 @@ h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2;
 .wordmark:focus-visible, .button:focus-visible, .sound-toggle:focus-visible, .reel-link:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .reel { transition: none; } }
 
-/* Desktop: text on the left, large reels sliding on the right. */
+/* Desktop: text on the left, large reels sliding on the right.
+   The reel column is exactly as wide as the cards in view and the whole block is
+   centred, so both side margins are always equal. */
 @media (min-width: 900px) and (min-height: 500px) {
-  .page { width: 100%; max-width: 1440px; min-height: 100vh; padding: 48px 0 48px 6%; display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); grid-template-rows: 1fr repeat(6, auto) 1fr; column-gap: 64px; }
+  .page {
+    --pad: clamp(32px, 4vw, 80px); --text: clamp(320px, 30vw, 440px); --gap: clamp(40px, 4vw, 64px);
+    --room: calc(100vw - 2 * var(--pad) - var(--text) - var(--gap));
+    --card: min(440px, calc((var(--room) - 24px) / 1.84), calc((100vh - 96px) * 9 / 16));
+    --stage: calc(var(--card) * 1.84 + 24px);
+    width: 100%; max-width: none; min-height: 100vh; padding: 48px 0;
+    display: grid; grid-template-columns: var(--text) var(--stage); grid-template-rows: 1fr repeat(6, auto) 1fr; column-gap: var(--gap); justify-content: center;
+  }
   .page > * { grid-column: 1; }
   .wordmark { grid-row: 2; justify-self: start; font-size: 30px; }
   h1 { grid-row: 3; margin: 48px 0 24px; font-size: clamp(44px, 4.4vw, 64px); line-height: 1.1; letter-spacing: -2px; }
@@ -58,9 +68,13 @@ h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2;
   .cta { grid-row: 6; position: static; padding: 0; pointer-events: auto; }
   .cta .button { display: inline-flex; margin: 0; min-height: 56px; padding: 0 32px; border-radius: 28px; }
   .address { grid-row: 7; margin-top: 18px; text-align: left; font-size: 14px; }
-  .stage { --card: min(360px, 30vw, calc((100vh - 96px) * 9 / 16)); grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
+  .stage { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
   /* Waiting cards are a little smaller than the one that is up. */
   .reel { left: 0; transform-origin: left center; transform: translateX(calc(var(--slot, 0) * (84% + 24px) + 16%)) scale(0.84); }
   .reel.is-current { transform: none; }
   .reel.is-past { transform: translateX(calc(-84% - 24px)) scale(0.84); }
+}
+/* Wide enough for a third card. */
+@media (min-width: 1200px) and (min-height: 500px) {
+  .page { --card: min(440px, calc((var(--room) - 48px) / 2.68), calc((100vh - 96px) * 9 / 16)); --stage: calc(var(--card) * 2.68 + 48px); }
 }

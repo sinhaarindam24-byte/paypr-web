@@ -1,11 +1,24 @@
-const reels = [...document.querySelectorAll(".reel")].map((element) => ({
-  element,
-  video: element.querySelector("video"),
-  button: element.querySelector(".sound-toggle"),
-  visible: false,
-  // With reduced motion switched on, nothing plays until it is tapped.
-  paused: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-}));
+const HOLD = 1000; // how long each reel rests before the next one slides in
+const SLIDE = 600;
+
+const icon = (name, paths) => `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const speaker = '<path d="M11 5 6.5 9H3v6h3.5L11 19z"/>';
+
+const stage = document.querySelector(".stage");
+const stillMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let current = 0;
+let watching = false; // true after a tap: rotation waits until the reel ends
+let onScreen = false;
+let timer;
+
+const reels = [...stage.querySelectorAll(".reel")].map((element) => {
+  element.insertAdjacentHTML(
+    "beforeend",
+    `<span class="play-badge" aria-hidden="true">${icon("", '<path d="M8 5.5v13l11-6.5z"/>')}</span>
+     <button class="sound-toggle" type="button">${icon("icon-off", speaker + '<path d="m16 9.5 5 5M21 9.5l-5 5"/>')}${icon("icon-on", speaker + '<path d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/>')}</button>`,
+  );
+  return { element, video: element.querySelector("video"), button: element.querySelector(".sound-toggle") };
+});
 
 function setSound(reel, on) {
   reel.video.muted = !on;
@@ -13,57 +26,141 @@ function setSound(reel, on) {
   reel.button.setAttribute("aria-label", `Turn sound ${on ? "off" : "on"} for ${reel.video.getAttribute("aria-label")}`);
 }
 
-// A browser may refuse to autoplay (data saver, low power mode). The play badge then stays up.
+// A browser may refuse to autoplay (low power mode). The play badge then shows.
 function play(reel) {
+  reel.video.loop = !watching; // a watched reel must be able to end
   reel.video.play().catch(() => reel.element.classList.toggle("is-paused", reel.video.paused));
 }
 
-function togglePlayback(reel) {
-  reel.paused = !reel.video.paused;
-  if (reel.paused) reel.video.pause();
-  else play(reel);
+function schedule() {
+  clearTimeout(timer);
+  if (watching || !onScreen || document.hidden || stillMotion) return;
+  timer = setTimeout(() => go(1), HOLD + SLIDE);
 }
+
+function activate() {
+  reels.forEach((reel, i) => {
+    const active = i === current;
+    reel.element.classList.toggle("is-current", active);
+    reel.element.inert = !active;
+    reel.video.tabIndex = active ? 0 : -1;
+    if (!active) {
+      reel.video.pause();
+      setSound(reel, false);
+    }
+  });
+  // Have the next reel ready before it slides in.
+  reels[(current + 1) % reels.length].video.preload = "auto";
+  if (onScreen && !document.hidden) play(reels[current]);
+}
+
+function go(step) {
+  const from = reels[current];
+  watching = false;
+  current = (current + step + reels.length) % reels.length;
+  const to = reels[current];
+  from.video.pause();
+  to.video.currentTime = 0.1;
+  activate();
+  from.element.classList.remove("is-paused");
+
+  if (!stillMotion) {
+    const options = { duration: SLIDE, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
+    const side = Math.sign(step) * 100;
+    // The outgoing reel stays visible only while it slides away.
+    from.element.animate(
+      [{ transform: "translateX(0)", visibility: "visible" }, { transform: `translateX(${-side}%)`, visibility: "visible" }],
+      options,
+    );
+    to.element.animate([{ transform: `translateX(${side}%)` }, { transform: "translateX(0)" }], options);
+  }
+  schedule();
+}
+
+// Stop rotating and play the current reel from the start.
+function watch(reel) {
+  watching = true;
+  clearTimeout(timer);
+  reel.video.currentTime = 0;
+  play(reel);
+}
+
+function resume() {
+  watching = false;
+  setSound(reels[current], false);
+  play(reels[current]);
+  schedule();
+}
+
+let startX = null;
+let swiped = false;
+stage.addEventListener("pointerdown", (event) => {
+  startX = event.clientX;
+  swiped = false;
+});
+stage.addEventListener("pointerup", (event) => {
+  const moved = startX === null ? 0 : event.clientX - startX;
+  startX = null;
+  if (Math.abs(moved) < 40) return;
+  swiped = true;
+  go(moved < 0 ? 1 : -1);
+});
 
 reels.forEach((reel) => {
   const { video, button, element } = reel;
-
   setSound(reel, false);
-  element.classList.toggle("is-paused", reel.paused);
   video.addEventListener("play", () => element.classList.remove("is-paused"));
-  video.addEventListener("pause", () => element.classList.add("is-paused"));
+  video.addEventListener("pause", () => {
+    if (element.classList.contains("is-current") && !video.ended) element.classList.add("is-paused");
+  });
+  video.addEventListener("ended", () => (stillMotion || onScreen) && go(1));
 
-  video.addEventListener("click", () => togglePlayback(reel));
+  // First tap: watch. Second tap: back to rotating.
+  const tap = () => {
+    if (swiped) return;
+    if (watching && !video.paused) resume();
+    else watch(reel);
+  };
+  video.addEventListener("click", tap);
   video.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    togglePlayback(reel);
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      tap();
+    } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      go(event.key === "ArrowRight" ? 1 : -1);
+      reels[current].video.focus();
+    }
   });
 
-  // Only one reel has sound at a time.
   button.addEventListener("click", () => {
     const on = video.muted;
-    reels.forEach((other) => setSound(other, on && other === reel));
-    if (on) {
-      reel.paused = false;
-      play(reel);
-    }
+    if (on && !watching) watch(reel);
+    setSound(reel, on);
+    if (on && video.paused) play(reel);
   });
 });
 
-// Play the reels on screen; pause and silence the rest.
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      const reel = reels.find((item) => item.element === entry.target);
-      reel.visible = entry.intersectionRatio >= 0.25;
-      if (!reel.visible) {
-        reel.video.pause();
-        setSound(reel, false);
-      } else if (!reel.paused) {
-        play(reel);
-      }
-    });
-  },
-  { threshold: [0, 0.25] },
-);
-reels.forEach((reel) => observer.observe(reel.element));
+function setOnScreen(visible) {
+  onScreen = visible;
+  if (visible) {
+    play(reels[current]);
+    schedule();
+  } else {
+    clearTimeout(timer);
+    watching = false;
+    reels[current].video.pause();
+    setSound(reels[current], false);
+  }
+}
+
+activate();
+new IntersectionObserver(([entry]) => setOnScreen(entry.intersectionRatio >= 0.4), { threshold: [0, 0.4] }).observe(stage);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearTimeout(timer);
+    reels[current].video.pause();
+  } else if (onScreen) {
+    play(reels[current]);
+    schedule();
+  }
+});

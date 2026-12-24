@@ -50,6 +50,7 @@ function activate() {
     reel.slot = slot;
     reel.element.style.setProperty("--slot", slot);
     reel.element.classList.toggle("is-current", active);
+    reel.element.classList.toggle("is-past", slot < 0);
     reel.video.tabIndex = active ? 0 : -1;
     if (!active) {
       reel.video.pause();

@@ -41,8 +41,8 @@ h1 { margin: 28px 0 20px; font-size: clamp(22px, 7.1vw, 36px); line-height: 1.2;
 .lede { margin: 24px 0 12px; font-size: 16px; line-height: 1.55; }
 .detail { margin: 0 0 20px; font-size: 13px; line-height: 1.6; }
 .button { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 26px; color: #fff; background: #050505; font-size: 16px; font-weight: 500; text-decoration: none; }
-.cta { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(16px + env(safe-area-inset-bottom)); background: #fff; }
-.cta .button { max-width: 512px; margin: 0 auto; }
+.cta { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
+.cta .button { max-width: 512px; margin: 0 auto; pointer-events: auto; }
 .address { margin: 0; text-align: center; font-size: 13px; }
 .wordmark:focus-visible, .button:focus-visible, .sound-toggle:focus-visible, .reel-link:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .reel { transition: none; } }
